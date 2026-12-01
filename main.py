@@ -163,10 +163,10 @@ class AnchorGridBot:
                          "max_slippage_bps": MAX_SLIPPAGE_BPS}]
             return []
 
-        # pace micro position exit
+        # pace micro position exit: take +10 bps, cut at -30 bps, else out after 2 bars
         if self.pace_open and qty > 0:
             ret = close / self.pace_px - 1.0 if self.pace_px > 0 else 0.0
-            if ret >= 0.001 or (seq - self.pace_seq) >= 2:
+            if ret >= 0.001 or ret <= -0.003 or (seq - self.pace_seq) >= 2:
                 self.pace_open = False
                 return self._sell_orders(state, qty)
             return []
@@ -190,8 +190,8 @@ class AnchorGridBot:
                 return self._buy_orders(TRANCHE_Q)
             return []
 
-        # flat: grid entry, vetoed in a falling market
-        if self.bars_seen >= 15 and close <= self.anchor * (1.0 - BUY_STEP) and state.cash >= TRANCHE_Q:
+        # flat: grid entry, vetoed in a falling market (needs 16 bars of anchor history)
+        if self.bars_seen >= 16 and close <= self.anchor * (1.0 - BUY_STEP) and state.cash >= TRANCHE_Q:
             if self.slow is None or close >= self.slow * (1.0 - VETO_BELOW):
                 self.last_buy_px = close
                 self.entry_seq = seq
